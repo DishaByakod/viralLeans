@@ -1,0 +1,13 @@
+{
+  "name": "chat-with-your-documents",
+  "private": true,
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w web",
+    "start": "npm run build && concurrently -n api,web -c blue,green \"npm run start -w server\" \"npm run start -w web\"",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
+  },
+  "devDependencies": { "concurrently": "^9.1.0" }
+}
