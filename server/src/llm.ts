@@ -31,18 +31,23 @@ export function buildSources(sources: Hit[]): string {
   );
 }
 
+/** Request body, kept pure so tests can pin its shape (the newest models reject sampling params like `temperature`). */
+export function buildRequest(model: string, system: string, history: Turn[], question: string, sources: Hit[]) {
+  return {
+    model,
+    max_tokens: 1024,
+    system,
+    messages: [...history, { role: "user" as const, content: `${buildSources(sources)}\n\nQuestion: ${question}` }],
+  };
+}
+
 export function anthropicLlm(): Llm {
   const model = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
   let client: Anthropic | null = null;
   return async (system, history, question, sources) => {
     if (!process.env.ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not set on the server.");
     client ??= new Anthropic();
-    const res = await client.messages.create({
-      model,
-      max_tokens: 1024,
-      system,
-      messages: [...history, { role: "user", content: `${buildSources(sources)}\n\nQuestion: ${question}` }],
-    });
+    const res = await client.messages.create(buildRequest(model, system, history, question, sources));
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
   };
 }

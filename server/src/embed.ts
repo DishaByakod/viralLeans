@@ -1,6 +1,15 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+/** Short, stable cache path: deep project paths exceed Windows' 260-char limit, which ONNX Runtime can't open. */
+export function modelCacheDir(): string {
+  const dir = process.env.MODEL_CACHE ?? join(homedir(), ".cache", "chat-with-docs-models");
+  // The longest file in the model repo adds ~60 chars; warn well before the 260 limit.
+  if (process.platform === "win32" && dir.length > 150)
+    console.warn(`MODEL_CACHE path is long (${dir.length} chars); Windows may fail to load the model. Set MODEL_CACHE to a shorter path.`);
+  return dir;
+}
+
 export type Embedder = (texts: string[]) => Promise<Float32Array[]>;
 
 /** Local embedding model: document text never leaves the machine for embedding. */
@@ -8,8 +17,7 @@ export function localEmbedder(): Embedder {
   let pipe: Promise<any> | null = null;
   return async (texts) => {
     pipe ??= import("@huggingface/transformers").then((m) => {
-      // Short, stable cache path: deep project paths exceed Windows' 260-char limit, which ONNX Runtime can't open.
-      m.env.cacheDir = process.env.MODEL_CACHE ?? join(homedir(), ".cache", "chat-with-docs-models");
+      m.env.cacheDir = modelCacheDir();
       return m.pipeline("feature-extraction", process.env.EMBED_MODEL ?? "Xenova/all-MiniLM-L6-v2");
     });
     const p = await pipe;
