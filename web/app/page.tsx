@@ -130,7 +130,7 @@ function Workspace({ email, onSignedOut }: { email: string; onSignedOut: () => v
               <div className="text-sm font-medium break-words">{n}</div>
               {docs.filter((d) => d.name === n).map((d) => (
                 <div key={d.id} className="mt-1 text-xs flex items-start gap-2">
-                  <span className={`px-1.5 rounded ${d.active ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-500"}`}>v{d.version}{d.active ? " · in use" : " · old"}</span>
+                  <span className={`px-1.5 rounded shrink-0 ${d.status === "failed" ? "bg-red-100 text-red-800" : d.active ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-500"}`}>v{d.version}{d.status === "failed" ? " · failed" : d.status === "processing" ? " · processing" : d.active ? " · in use" : " · old"}</span>
                   <span className="flex-1 min-w-0 text-stone-500">
                     {d.status === "processing" && "Processing…"}
                     {d.status === "ready" && `${d.pages ?? "?"} page${d.pages === 1 ? "" : "s"}`}
