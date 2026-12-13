@@ -28,3 +28,27 @@ test("source text cannot close its own <source> tag", () => {
   assert.equal((out.match(/<source /g) ?? []).length, 1);
   assert.ok(!out.includes('a"b'));
 });
+
+test("stopwords are not keyword hits, so unrelated questions are refused without calling the model", async () => {
+  const { ftsQuery } = await import("../src/retrieve.js");
+  assert.equal(ftsQuery("What is the capital of France?"), '"capital" OR "france"');
+  assert.equal(ftsQuery("what is the"), null);
+
+  const { start, seenByLlm } = await import("./helpers.js");
+  const { REFUSAL } = await import("../src/app.js");
+  const s = await start();
+  try {
+    const a = s.client();
+    await a.signup("a@x.com");
+    // Contains "the" and "is" (stopword keyword hits before the fix) but is otherwise unrelated to the question.
+    const text = "Refund window lasts fourteen days after purchase. Shipping costs vary by region, courier, weight, destination, insurance level, packaging, handling, customs, duties and seasonal surcharges. Warranty covers manufacturing defects only; the claim is processed within thirty business days.";
+    const up = await a.upload("p.txt", text);
+    await a.waitReady(up.json.id);
+    seenByLlm.length = 0;
+    const r = await a.call("POST", "/api/chat", { question: "What is the capital of France?" });
+    assert.equal(r.json.answer, REFUSAL);
+    assert.equal(seenByLlm.length, 0);
+  } finally {
+    s.close();
+  }
+});

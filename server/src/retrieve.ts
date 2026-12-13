@@ -15,8 +15,13 @@ export interface Hit {
 const TOP_K = 8;
 const MIN_SIM = Number(process.env.MIN_SIMILARITY ?? 0.25);
 
-function ftsQuery(q: string): string | null {
-  const toks = (q.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).slice(0, 24);
+// Function words match almost every document; counting them as keyword hits would defeat the refusal gate.
+const STOP = new Set(
+  "a an and are as at be been but by can did do does for from had has have how i if in into is it its me my of on or our so than that the their them then there these they this to was we were what when where which who whom why will with would you your about any all not no".split(" "),
+);
+
+export function ftsQuery(q: string): string | null {
+  const toks = (q.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter((t) => !STOP.has(t)).slice(0, 24);
   return toks.length ? toks.map((t) => `"${t}"`).join(" OR ") : null;
 }
 
