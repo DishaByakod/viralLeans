@@ -52,3 +52,8 @@ test("stopwords are not keyword hits, so unrelated questions are refused without
     s.close();
   }
 });
+
+test("citation markers are stripped from chat history so numbers can't collide across turns", async () => {
+  const { stripCitations } = await import("../src/app.js");
+  assert.equal(stripCitations("Deadline is 48 hours [3]. Submit a repo [4][5]."), "Deadline is 48 hours. Submit a repo.");
+});

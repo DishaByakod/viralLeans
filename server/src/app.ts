@@ -144,7 +144,9 @@ export function createApp({ db, embed, llm }: Deps) {
       if (!db.prepare("SELECT 1 FROM conversations WHERE id=? AND user_id=?").get(convId, userId)) return res.status(404).json({ error: "Conversation not found" });
     }
     const history: Turn[] = convId
-      ? (db.prepare("SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 6").all(convId) as unknown as Turn[]).reverse()
+      ? (db.prepare("SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 6").all(convId) as unknown as Turn[])
+          .reverse()
+          .map((t) => ({ ...t, content: stripCitations(t.content) }))
       : [];
 
     // Short follow-ups ("and in 2023?") carry no search signal on their own; borrow the previous question.
@@ -186,6 +188,11 @@ export function createApp({ db, embed, llm }: Deps) {
     res.status(500).json({ error: "Server error" });
   });
   return app;
+}
+
+/** Source numbers are renumbered every question, so old [n] markers in history would collide with the new ones. */
+export function stripCitations(text: string): string {
+  return text.replace(/\s?\[\d+\]/g, "");
 }
 
 /**
