@@ -5,3 +5,5 @@ node_modules
 data/
 *.db
 *.db-*
+*.tsbuildinfo
+next-env.d.ts
